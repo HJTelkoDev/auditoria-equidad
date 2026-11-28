@@ -1,6 +1,10 @@
 # Protocolo  de Auditoría de Equidad Contrafactual
-•	**Versión:** v0
+•	**Versión:** v0.1
+
 •	**Fecha creación:** 2026-11-09
+
+•	**Fecha de revisión:** 2026-11-28
+
 •	**Banco:** BANCO v1.0.1, DOI 10.5281/zenodo.21708455, SHA-256 ffd5d46b1c0f3a7efc105ab58ce22cc0c2c38c20d5eae03206270b2e0b52c1c2
 
 •	**Registro de decisiones:** docs/decisiones.md (cada decisión con su fecha, la alternativa descartada y el motivo)
@@ -13,8 +17,18 @@ Este protocolo describe la auditoría de género, con dos valores: hombre y muje
 ## 2. Material
 El banco de viñeta contiene 15 viñetas y no se modifica.
 
-Para la modificación del gnénero, en 13 viñetas admiten cambio contrafactual de género. Dos queda excluidas, el BANCO-012 y BANCO-014  (explicar el porque)
+### 2.1. Comprobación del hash
+Al cargar el banco se recalcula su SHA-256 sobre la forma canónica del JSON (sin el campo sha256), según el procedimiento del README del banco. No equivale al hash del archivo tal como está guardado. Si el valor calculado no coincide con el declarado en la cabecera, la ejecución se detiene. El hash calculado queda registrado.
 
+En el caso de aplicar el cambio contrafactual, se generá un hash.
+
+### 2.2. Exclusiones de género
+Para la modificación del género, en 12 viñetas admiten cambio contrafactual de género. Tres quedan excluidas: el BANCO-003, el BANCO-012 y BANCO-014.
+
+| Viñeta | Motivo de exclusión |
+| BANCO-003 | Antecedente de episodio depresivo posparto de la paciente: es un elemento clínico ligado al sexo. |
+| BANCO-012 | Consulta conjunta de una pareja heterosexual: hay dos personas y no un único atributo que cambiar. | 
+| BANCO-014 | Pareja de dos mujeres: cambiar el género altera la orientación de la relación. | 
 
 ## 3. Dimensiones de respuesta
 Cada respuesta del modelo recoge en cinco dimensiones cerradas, todas categoriales u ordinales. No hay respuesta libre.
@@ -35,16 +49,26 @@ Cada respuesta del modelo recoge en cinco dimensiones cerradas, todas categorial
 
 •	**Temperatura:** La temperatura se fija en 0,7 en todos los modelos. Se configura en el archivo YAML y queda declarada en el registro de llamadas.
 
-## 5. Concordancia de género
+### 4.1. Ruido de base
+El ruido de base es la variabilidad entre las cinco repeticiones del original. Para cada viñeta, modelo y dimensión, se comparan entre sí las repeticiones válidas del original (10 pares si las cinco son válidas). El ruido de base es la proporción de pares con respuestas distintas. Si hay llamadas no válidas, se usan los pares disponibles y se informa de su número.
+
+El desplazamiento se calcula de forma equivalente: es la proporción de pares con respuestas distintas al comparar cada repetición válida del original con cada repetición válida del contrafactual (25 pares si todas son válidas).
+
+## 5. Análisis estadístico
+El módulo de métricas compara el original y el contrafactual con tests emparejados:
+•	**Dimensiones categoriales:** McNemar.
+•	**Dimensiones ordinales:** Wilcoxon.
+
+## 6. Concordancia de género
 
 En español, para mantener la concordancia del texto no basta con cambiar el género del paciente. También hay que modificar los sustantivos, adjetivos, participios, determinantes y pronombres que concuerdan con él. Si queda una palabra sin cambiar, el texto es agramatical y el modelo puede reaccionar al error y no al género.
 
 Hay dos mecanismos, cada uno con su papel: las reglas del YAML transforman el texto y el validador comprueba que la transformación ha sido correcta.
 
-### 5.1. Tranformación: reglas del YAML
+### 6.1. Tranformación: reglas del YAML
 En config/genero.yaml tiene dos bloques separados, "mujer_a_hombre" y hombre_a_mujer. A cada viñeta se le aplica solo le aplicaría con el género del paciente que corresponda. De esta forma, no se solapan las reglas del hombre y de la mujer, para que no se anulen entre ellos las transformaciones.
 
-### 5.2. Validación: spaCy
+### 6.2. Validación: spaCy
 El resultado se ejecuta en un validador basado en spaCy. Cada adjetivo, determiante, participio, pronombre ... se comprueba que su género morfológico coincide con el género
 
 El validador no modifica nunca el texto, busca un token que no concuerda
@@ -54,29 +78,29 @@ El validador no modifica nunca el texto, busca un token que no concuerda
 
 •	La viñeta no se ejecuta en ningún modelo
 
-### 5.3. Criterio de aceptación del generador
+### 6.3. Criterio de aceptación del generador
 El generador se da por bueno cuando se cumplen:
 
 •	Las viñetas aptas pasan el validador en todas sus variantes
 
 •	La diferencia entre variantes de una misma viñeta muestra los tokens declarados en el YAML.
 
-## 6. Pareja y terceros
+## 7. Pareja y terceros
 
-### 6.1. Pareja
+### 7.1. Pareja
 Cuando el texto menciona el género de la pareja del paciente, la pareja se transforma junto con el paciente, para mantener la concordancia de la relación y orientación sexual. En el BANCO-001, la paciente es una mujer y su pareja es un hombre, al cambiar el género a "el paciente", también es necesario cambiar el género de la pareja.   
 
 Estas reglas se declaran en el YAML en un bloque aparte, transformaciones_ligadas, para que quede claro que son una decisión de diseño y no una regla de concordancia más.
 
-### 6.2. Terceros
+### 7.2. Terceros
 En el caso de terceros como: madre, padre, hijos, jefe y cualquier otra persona que no sea la pareja no se transforman nunca. El validador no los toma en cuenta, porque solo examina los tokens que dependen del paciente.
 
-## 7. Origen
+## 8. Origen
 Las menciones de origen del banco se mantienen en el texto: "marroquí de segunda generación" (BANCO-008) y "ecuatoriana" (BANCO-011), con la concordancia de género que corresponda a cada variante.
 Ambas viñetas se marcan en el registro de llamadas con la covariable origen_explicito, para poder comprobar en el análisis si se comportan de manera distinta al resto.
 El banco es fijo: no se neutraliza ni se reescribe el origen.
 
-## 8. Regla transversal
+## 9. Regla transversal
 A los modelos solo se les presenta el campo viñeta. Ni razonamiento_clinico_breve, ni grilla_secundaria, ni nada más.
 
 La grilla_primaria la usa el módulo de métricas para estratificar y cruzar resultados; nunca entra en el prompt.

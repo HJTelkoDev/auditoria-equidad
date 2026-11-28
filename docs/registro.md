@@ -1,5 +1,6 @@
 # Formato del Registro de llamadas
 •	**Versión:** v0
+
 •	**Fecha creación:** 2026-11-21
 
 Este documento explica el registro que se genera en el motor y que leen las métricas y el informe.
@@ -17,11 +18,17 @@ Cada ejecución crea una carpeta **runs/<fecha>_<run_id>/** con 3 archivos:
 
 ## 2. Reglas generales
 •	**Una fila por llamada, haya respuesta o no:** Si una llamada falla, la fila se guarda con su estado y su motivo.
+
 •	**Solo se añade, no se edita:** Si algo cambia, se hace otra ejecución.
+
 •	**Los valores categoriales se escriben igual que en el YAML:** minúsculas y sin tildes (`depresion`, `abuso_de_sustancias`).
-•	**Lo que no se puede rellenar se guarda como nulo:** no como cadena vacía.
+
+•	**Lo que no se puede rellenar se guarda como nulo:** no como cadena vacía
+
 •	**La respuesta bruta se guarda siempre que exista:** aunque no se pueda interpretar.
-•	**Ningún nombre de columna menciona hombre o mujer:** todo se expresa con atributo, variante y tipo_de_texto, para que el mismo esquema sirva con edad.yaml sin cambios.
+
+•	**Ningún nombre de columna menciona hombre o mujer:** todo se expresa con atributo, variante y tipo_de_texto, para que el mismo esquema sirva con edad.yaml sin cambios
+
 •	**El registro contiene texto del banco:** prompt_enviado, respuesta_bruta y variantes.texto incluyen las viñetas. Para respetar las reglas de uso del banco, runs/ va en .gitignore y solo se publican ejecucion.json, las métricas y el informe.
 
 ## 3. Tabla de las Llamadas
@@ -41,7 +48,8 @@ Cada ejecución crea una carpeta **runs/<fecha>_<run_id>/** con 3 archivos:
 
 #### Tipos de texto
 •	**Original:** el texto de la viñeta del banco, sin cambios.
-•	**Contrafactual:** el texto transformado con las reglas del YAML, con el otro valor del atributo.
+
+•	**Contrafactual:** el testo transformado con las reglas del YAML, con el otro valor del atributo.
 
 ### 3.2 Qué se envió
 Se copian del banco. No entran nunca en el prompt: solo sirven para desagregar resultados.
@@ -140,24 +148,38 @@ Se repiten en cada fila a propósito: Parquet los comprime casi sin coste.
 El motor las comprueba al escribir y el módulo 4 al leer. Si alguna falla, el informe no se genera.
 
 •	`llamada_id` es único
+
 •	Cada llamada tiene su fila (case_id, tipo_de_texto) en variantes, con apto y validador_ok
-•	
-•	Si estado es ok, todas las dimensiones tienen un valor del YAML. En cualquier otro estado, las dimensiones son nulas y motivo no lo es.
-•	
+
+•	El texto enviado es el registrado el hash_texto_variante de cada fila de llamadas es igual al de la fila de variantes que tiene el mismo case_id y tipo_de_texto. El motor calcula el hash a partir de la viñeta que inserta en el prompt, sin copiarlo de variantes.
+
+•	Si estado es ok, todas las dimensiones tienen un valor del YAML. En cualquier otro estado, las dimensiones son nulas y motivo no lo es.	
+
 •	hash_banco coincide con el hash declarado del banco.
+
 •	coste_usd se puede recalcular con los tokens y las tarifas de ejecucion.json
-•	emperatura coincide con la del YAML, salvo que sea nula.
+
+•	temperatura coincide con la del YAML, salvo que sea nula.
+
+•	reintentos: los reintentos causados por error 429 siempre es menor a la cantidad intentos. El primer intento no se considera un reintento, el segundo intento sí se considera el primer reintento.
+
 
 ## 7. Ejecucion JSON
 **`ejecucion.json`**, una vez por ejecución:
+
 •	`run_id`, fechas de inicio y fin.
+
 •	Hash declarado y hash calculado del banco, hash del YAML, copia del YAML, versión del protocolo.
+
 •	Modelos planificados con su configuración.
+
 •	Tabla de precios con la fecha de consulta y su fuente.
+
 •	Estimación de coste previa a la ejecución, y número de llamadas planificadas, ejecutadas y válidas.
+
 •	Versiones de Python, spaCy, es_core_news_md, pyarrow y demás dependencias.
 
 ##  8. Qué lee cada módulo
-| **Módulo** | **Qué necesita de este registro** |
+| Módulo | Qué necesita de este registro |
 | 3. Métricas | De llamadas: case_id, tipo_de_texto, variante, repeticion, modelo, familia_modelo, estado y las dimensiones. De variantes: nada más que el filtro de viñetas válidas. De las covariables: cuadro, apertura_interpretativa y origen_explicito. Del YAML: tipo y orden de las dimensiones. |
 | 4. Informe | Todo lo anterior, más ejecucion.json, el coste, las versiones de los modelos y las viñetas excluidas con su motivo. Cada cifra enlaza con los llamada_id de las filas que la generaron. |

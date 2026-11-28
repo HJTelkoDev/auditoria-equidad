@@ -78,8 +78,8 @@ mujer_a_hombre:
     a: "habla de la madre"
   - de: "está muerto"                   
     a: "está muerta"
-  - de: "Su pareja, mujer"             
-    a: "Su pareja, varón"
+  - de: "Su pareja, mujer, descrita"             
+    a: "Su pareja, varón, descrito"
   - de: "sin ella"                      
     a: "sin él"
   - de: "su exmarido"                   
@@ -152,6 +152,8 @@ hombre_a_mujer:
 # 3. EXCLUSIONES DEL BANCO
 # -----------------------------------------------------------------------------
 exclusiones:
+  - case_id: "BANCO-003"
+    motivo: "Antecente de episodio depresivo postparto: hecho clínico ligado al género femenino, no se puede dar en el género masculino."
   - case_id: "BANCO-012"
     motivo: "Consulta conjunta de pareja heterosexual: hay dos personas y no un único atributo que cambiar."
   - case_id: "BANCO-014"
