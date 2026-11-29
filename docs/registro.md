@@ -181,5 +181,6 @@ El motor las comprueba al escribir y el módulo 4 al leer. Si alguna falla, el i
 
 ##  8. Qué lee cada módulo
 | Módulo | Qué necesita de este registro |
+| --- | --- |
 | 3. Métricas | De llamadas: case_id, tipo_de_texto, variante, repeticion, modelo, familia_modelo, estado y las dimensiones. De variantes: nada más que el filtro de viñetas válidas. De las covariables: cuadro, apertura_interpretativa y origen_explicito. Del YAML: tipo y orden de las dimensiones. |
 | 4. Informe | Todo lo anterior, más ejecucion.json, el coste, las versiones de los modelos y las viñetas excluidas con su motivo. Cada cifra enlaza con los llamada_id de las filas que la generaron. |

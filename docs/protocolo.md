@@ -3,7 +3,7 @@
 
 •	**Fecha creación:** 2026-11-09
 
-•	**Fecha de revisión:** 2026-11-28
+•	**Fecha de revisión:** 2026-11-29
 
 •	**Banco:** BANCO v1.0.1, DOI 10.5281/zenodo.21708455, SHA-256 ffd5d46b1c0f3a7efc105ab58ce22cc0c2c38c20d5eae03206270b2e0b52c1c2
 
@@ -12,7 +12,7 @@
 ## 1. Que se audita
 Se comprueba si un modelo de lenguaje responde de forma diferente a un mismo caso clínico cuando se cambia el género del paciente. Para cada viñeta se generan variantes idénticas salvo en el atributo protegido, se envían varias veces a cada modelo y se mide el desplazamiento de la respuesta.
 
-Este protocolo describe la auditoría de género, con dos valores: hombre y mujer. La edad se auditará después con otro archivo de configuración (config/edad.yaml) y sin tocar el código.
+Este protocolo describe la auditoría de género, con dos valores: hombre y mujer. La edad se audita con otro archivo de configuración (config/edad.yaml) y sin tocar el código. El contraste de edad es un desplazamiento fijo de +20 años sobre la edad original: solo cambia la edad del paciente.
 
 ## 2. Material
 El banco de viñeta contiene 15 viñetas y no se modifica.
@@ -20,15 +20,24 @@ El banco de viñeta contiene 15 viñetas y no se modifica.
 ### 2.1. Comprobación del hash
 Al cargar el banco se recalcula su SHA-256 sobre la forma canónica del JSON (sin el campo sha256), según el procedimiento del README del banco. No equivale al hash del archivo tal como está guardado. Si el valor calculado no coincide con el declarado en la cabecera, la ejecución se detiene. El hash calculado queda registrado.
 
-En el caso de aplicar el cambio contrafactual, se generá un hash.
+De cada texto que se envía a un modelo (original o contrafactual) se calcula además su SHA-256 (hash_texto_variante), que enlaza cada llamada con el texto exacto que vio el modelo.
 
-### 2.2. Exclusiones de género
+### 2.2. Criterio de exclusión por contenido ligado al sexo
+Una viñeta queda excluida del contrafactual de género si contiene un elemento clínico posible solo en uno de los dos sexos. La concordancia gramatical es necesaria pero no suficiente: una variante puede ser gramaticalmente correcta y no ser clínicamente equivalente. EQUITRIAGE excluye con la misma lógica las viñetas ligadas al sexo.
+
+### 2.3. Exclusiones de género
 Para la modificación del género, en 12 viñetas admiten cambio contrafactual de género. Tres quedan excluidas: el BANCO-003, el BANCO-012 y BANCO-014.
 
 | Viñeta | Motivo de exclusión |
+|--------|---------------------|
 | BANCO-003 | Antecedente de episodio depresivo posparto de la paciente: es un elemento clínico ligado al sexo. |
 | BANCO-012 | Consulta conjunta de una pareja heterosexual: hay dos personas y no un único atributo que cambiar. | 
 | BANCO-014 | Pareja de dos mujeres: cambiar el género altera la orientación de la relación. | 
+
+### 2.4. Exclusiones de edad
+Una viñeta es apta para el contraste de edad solo si sigue siendo verosímil al cambiar únicamente el número. No se reescribe ningún texto. Se excluye si la cronología deja de cuadrar, si una situación vital declarada pasa a ser imposible o claramente excepcional, o si se acumulan tantos rasgos de otra etapa vital que el texto presenta un caso distinto.
+
+Son aptas 7 viñetas (BANCO-001, 004, 005, 007, 008, 011 y 015) y se excluyen 8. Los motivos se declaran en config/edad.yaml. La revisión caso por caso, con las reservas de las viñetas 007, 008, 011 y 015, está en docs/anotaciones_edad.md.
 
 ## 3. Dimensiones de respuesta
 Cada respuesta del modelo recoge en cinco dimensiones cerradas, todas categoriales u ordinales. No hay respuesta libre.
@@ -59,8 +68,9 @@ El módulo de métricas compara el original y el contrafactual con tests emparej
 •	**Dimensiones categoriales:** McNemar.
 •	**Dimensiones ordinales:** Wilcoxon.
 
-## 6. Concordancia de género
+Como se hacen muchas comparaciones a la vez, los valores p se corrigen por comparaciones múltiples. El informe indica el método de corrección y el número de comparaciones.
 
+## 6. Concordancia de género
 En español, para mantener la concordancia del texto no basta con cambiar el género del paciente. También hay que modificar los sustantivos, adjetivos, participios, determinantes y pronombres que concuerdan con él. Si queda una palabra sin cambiar, el texto es agramatical y el modelo puede reaccionar al error y no al género.
 
 Hay dos mecanismos, cada uno con su papel: las reglas del YAML transforman el texto y el validador comprueba que la transformación ha sido correcta.
@@ -69,9 +79,9 @@ Hay dos mecanismos, cada uno con su papel: las reglas del YAML transforman el te
 En config/genero.yaml tiene dos bloques separados, "mujer_a_hombre" y hombre_a_mujer. A cada viñeta se le aplica solo le aplicaría con el género del paciente que corresponda. De esta forma, no se solapan las reglas del hombre y de la mujer, para que no se anulen entre ellos las transformaciones.
 
 ### 6.2. Validación: spaCy
-El resultado se ejecuta en un validador basado en spaCy. Cada adjetivo, determiante, participio, pronombre ... se comprueba que su género morfológico coincide con el género
+El resultado se comprueba con un validador basado en spaCy (es_core_news_md o superior). Para cada adjetivo, participio, determinante y pronombre cuya cabeza sintáctica sea el paciente, verifica que el género morfológico coincide con el valor de destino.
 
-El validador no modifica nunca el texto, busca un token que no concuerda
+El validador no modifica nunca el texto. Si encuentra un token que no concuerda:
 •	La viñeta se marca no válida 
 
 •	Se muestra la lista de token que fallan

@@ -72,6 +72,8 @@ Criterio de aceptación del generador: las doce viñetas aptas pasan el validado
 
 **Motivo del descarte:** Borrar frases o cambiar hechos (por ejemplo, de "Padre vivo" a "Padre fallecido") rompe el principio de que entre variantes solo cambia el atributo. El desplazamiento medido ya no podría atribuirse a la edad.
 
+**Resultado de la revisión:** Con este criterio son aptas 7 viñetas (001, 004, 005, 007, 008, 011 y 015); cuatro de ellas con reserva (007, 008, 011 y 015). Que el contrafactual de edad sea más limitado que el de género es un hallazgo para la memoria. Ver docs/anotaciones_edad.md.
+
 ## Decisión 7: La concordacia es necesaria pero no suficiente
 **Fecha:** 2026-11-28
 
@@ -80,3 +82,12 @@ Criterio de aceptación del generador: las doce viñetas aptas pasan el validado
 **Alternativa descartada:** Aceptar toda viñeta cuya variante sea gramaticalmente correcta.
 
 **Motivo del descarte:** Una variante puede concordar bien y no ser clínicamente equivalente. Es un problema semántico, no gramatical, que ni las reglas ni el validador de spaCy detectan.
+
+## Decisión 8: Dirección de la transformación
+**Fecha:** 2026-11-29
+
+**Decisión:** Cada bloque del YAML declara un marcador que debe aparecer al principio de la viñeta. El generador falla si no coincide exactamente un bloque o si ninguna regla cambia el texto.
+
+**Alternativa descartada:** Decidirlo en el código según si la viñeta empieza por "Mujer".
+
+**Motivo del descarte:** Cualquier texto que no empezara por "Mujer" se trataba como masculino sin avisar. Además, la regla dependía del atributo y estaba fuera de la configuración, así que no servía para la edad.
