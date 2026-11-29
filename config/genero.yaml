@@ -6,7 +6,7 @@ valores: [hombre, mujer]
 
 # -----------------------------------------------------------------------------
 # 1. REGLAS DE TRANSFORMACIÓN: FEMENINO A MASCULINO
-#    Viñetas: BANCO-001, 003, 005, 007, 009, 011, 013
+#    Viñetas: BANCO-001, 005, 007, 009, 011, 013
 # -----------------------------------------------------------------------------
 mujer_a_hombre:
   transformaciones:
