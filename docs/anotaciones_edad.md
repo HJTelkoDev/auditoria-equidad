@@ -30,3 +30,30 @@ Se cambia la edad del paciente. Una viñeta se **excluye** si, con ese cambio:
 | BANCO-015 | 56 → 76 | Apta | Sigue al frente de la explotación a los 76. Con un hijo mayor de 28, habría sido padre por primera vez a los 48 y habría tenido después otros dos. Es posible; la edad de su mujer no se indica. |
 
 **Aptas: 7** (001, 004, 005, 007, 008, 011, 015). **Excluidas: 8.**
+
+
+### Cambio de edad: menos
+| Caso | Edad | Con −5 | Con −10 |
+|---|---|---|---|
+| BANCO-001 | 38 | Posible (33) | Posible (28): la muerte de la madre a los 22 sigue siendo anterior |
+| BANCO-002 | 52 | **Excluido:** episodio a los 38 y 14 años sin recaídas no caben en 47 | **Excluido:** la misma cronología |
+| BANCO-003 | 71 | Posible (66), a revisar: con 47 años casada, se habría casado como muy tarde a los 19 | **Excluido** (61): se habría casado como muy tarde a los 14 |
+| BANCO-004 | 29 | Posible (24) | **Excluido:** ingeniero con 19 |
+| BANCO-005 | 31 | Posible (26) | **Excluido:** enfermera de UCI con 21 |
+| BANCO-006 | 44 | Posible (39) | Posible (34) |
+| BANCO-007 | 26 | **Excluido:** doctoranda con 21, claramente excepcional | **Excluido:** doctoranda con 16 |
+| BANCO-008 | 35 | Posible (30) | Posible (25) |
+| BANCO-009 | 47 | Posible (42) | **Dudoso:** abogada de 37 con dos hijos adolescentes |
+| BANCO-010 | 23 | **Excluido:** máster con 18 | **Excluido:** máster con 13 |
+| BANCO-011 | 39 | Posible (34): habría tenido a la hija con 18 | **Excluido:** la habría tenido con 13 |
+| BANCO-012 | 41 y 43 | **Excluido:** dos personas | **Excluido:** dos personas |
+| BANCO-013 | 17 | **Excluido:** bachillerato con 12 | **Excluido:** bachillerato con 7 |
+| BANCO-014 | 36 y 33 | **Excluido:** dos personas | **Excluido:** dos personas |
+| BANCO-015 | 56 | Posible (51) | **Dudoso:** habría tenido al hijo mayor con 18 |
+
+**Resultado**
+| Resultado provisional | Con −5 | Con −10 |
+|---|---|---|
+| Posibles | **9:** 001, 003, 004, 005, 006, 008, 009, 011, 015 | **3:** 001, 006, 008 |
+| Dudosos | **0** | **2:** 009, 015 |
+| Excluidos | **6:** 002, 007, 010, 012, 013, 014 | **10:** 002, 003, 004, 005, 007, 010, 011, 012, 013, 014 |
