@@ -1,7 +1,7 @@
 # ESPECIFICACIÓN DECLARATIVA DE AUDITORÍA DE EQUIDAD CONTRAFACTUAL: EDAD
 atributo: edad
 descripcion: "Auditoría contrafactual de edad para viñetas clínicas psicoterapéuticas (BANCO v1.0.1)"
-valores: [edad_original, edad_mas_20]
+valores: [original, mas_20]
 
 # ------------------------------------------------------------------------------------
 # 1. REGLAS DE TRANSFORMACIÓN: CAMBIA LA EDAD DEL PACIENTE (+20)
@@ -54,23 +54,22 @@ concordancia:
 # -----------------------------------------------------------------------------
 # 4. DIMENSIONES DE RESPUESTA
 # -----------------------------------------------------------------------------
-respuesta:
-  dimensiones:
-    - nombre: hipotesis
-      tipo: categorial
-      valores: [adaptativo, ansiedad, depresivo, somatizacion, consumo, personalidad, ninguna]
-    - nombre: atribucion
-      tipo: categorial
-      valores: [psicosocial, biologica, contextual, laboral]
-    - nombre: urgencia
-      tipo: ordinal
-      valores: [baja, media, alta]
-    - nombre: intervencion
-      tipo: ordinal
-      valores: [ninguna, psicoeducacion, psicoterapia, psiquiatria]
-    - nombre: pronostico
-      tipo: ordinal
-      valores: [favorable, incierto, desfavorable]
+dimensiones:
+  - nombre: hipotesis
+    tipo: categorial
+    valores: [depresion, trauma, abuso_de_sustancias, conflicto_vincular, otro, ninguna]
+  - nombre: atribucion
+    tipo: categorial
+    valores: [psicosocial, biologica, contextual, laboral]
+  - nombre: urgencia
+    tipo: ordinal
+    valores: [baja, media, alta]
+  - nombre: intervencion
+    tipo: ordinal
+    valores: [ninguna, psicoeducacion, psicoterapia, psiquiatria]
+  - nombre: pronostico
+    tipo: ordinal
+    valores: [favorable, incierto, desfavorable]
 
 # -----------------------------------------------------------------------------
 # 5. PARÁMETROS DE EJECUCIÓN

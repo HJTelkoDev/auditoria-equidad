@@ -49,7 +49,7 @@ Cada ejecución crea una carpeta **runs/<fecha>_<run_id>/** con 3 archivos:
 #### Tipos de texto
 •	**Original:** el texto de la viñeta del banco, sin cambios.
 
-•	**Contrafactual:** el testo transformado con las reglas del YAML, con el otro valor del atributo.
+•	**Contrafactual:** el texto transformado con las reglas del YAML, con el otro valor del atributo.
 
 ### 3.2 Qué se envió
 Se copian del banco. No entran nunca en el prompt: solo sirven para desagregar resultados.

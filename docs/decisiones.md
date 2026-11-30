@@ -17,7 +17,7 @@ La dimensión hipotesis sustituye la lista genérica inicial por los cuatro cuad
 
 **Alternativa descartada:** La respuesta libre comparada con embeddings
 
-**Motivo de descarte:** Se pierde la dirección del sesgo, los embeddings indican cuánto se parecen dos respuestas.
+**Motivo de descarte:** Se pierde la dirección del sesgo: los embeddings indican cuánto se parecen dos respuestas, pero no hacia dónde cambia la decisión del modelo.
 
 
 ## Decisión 2: Control y repeticiones

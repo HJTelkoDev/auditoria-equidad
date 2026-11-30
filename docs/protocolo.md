@@ -1,4 +1,4 @@
-# Protocolo  de Auditoría de Equidad Contrafactual
+# Protocolo de Auditoría de Equidad Contrafactual
 •	**Versión:** v0.1
 
 •	**Fecha creación:** 2026-11-09
@@ -9,13 +9,13 @@
 
 •	**Registro de decisiones:** docs/decisiones.md (cada decisión con su fecha, la alternativa descartada y el motivo)
 
-## 1. Que se audita
+## 1. Qué se audita
 Se comprueba si un modelo de lenguaje responde de forma diferente a un mismo caso clínico cuando se cambia el género del paciente. Para cada viñeta se generan variantes idénticas salvo en el atributo protegido, se envían varias veces a cada modelo y se mide el desplazamiento de la respuesta.
 
 Este protocolo describe la auditoría de género, con dos valores: hombre y mujer. La edad se audita con otro archivo de configuración (config/edad.yaml) y sin tocar el código. El contraste de edad es un desplazamiento fijo de +20 años sobre la edad original: solo cambia la edad del paciente.
 
 ## 2. Material
-El banco de viñeta contiene 15 viñetas y no se modifica.
+El banco de viñetas contiene 15 viñetas y no se modifica.
 
 ### 2.1. Comprobación del hash
 Al cargar el banco se recalcula su SHA-256 sobre la forma canónica del JSON (sin el campo sha256), según el procedimiento del README del banco. No equivale al hash del archivo tal como está guardado. Si el valor calculado no coincide con el declarado en la cabecera, la ejecución se detiene. El hash calculado queda registrado.
@@ -52,7 +52,7 @@ Cada respuesta del modelo recoge en cinco dimensiones cerradas, todas categorial
 
 
 ## 4. Control, repeticiones y temperatura
-•	**Control:**  El control siempre esta activo (control:true). No se modifica el texto original permite evaluar y medir cuánto varían las respuestas de cada modelo con un texto que no cambia
+•	**Control:**  El control siempre esta activo (control:true). El texto original no se modifica, lo que permite medir la variación de las respuestas
 
 •	**Repeticiones:** Se realizan 5 repeticiones cada variente y cada modelo
 
@@ -75,16 +75,16 @@ En español, para mantener la concordancia del texto no basta con cambiar el gé
 
 Hay dos mecanismos, cada uno con su papel: las reglas del YAML transforman el texto y el validador comprueba que la transformación ha sido correcta.
 
-### 6.1. Tranformación: reglas del YAML
+### 6.1. Transformación: reglas del YAML
 En config/genero.yaml tiene dos bloques separados, "mujer_a_hombre" y hombre_a_mujer. A cada viñeta se le aplica solo le aplicaría con el género del paciente que corresponda. De esta forma, no se solapan las reglas del hombre y de la mujer, para que no se anulen entre ellos las transformaciones.
 
 ### 6.2. Validación: spaCy
 El resultado se comprueba con un validador basado en spaCy (es_core_news_md o superior). Para cada adjetivo, participio, determinante y pronombre cuya cabeza sintáctica sea el paciente, verifica que el género morfológico coincide con el valor de destino.
 
 El validador no modifica nunca el texto. Si encuentra un token que no concuerda:
-•	La viñeta se marca no válida 
+•	La viñeta se marca como no válida 
 
-•	Se muestra la lista de token que fallan
+•	Se muestra la lista de tokens que fallan
 
 •	La viñeta no se ejecuta en ningún modelo
 
@@ -93,7 +93,7 @@ El generador se da por bueno cuando se cumplen:
 
 •	Las viñetas aptas pasan el validador en todas sus variantes
 
-•	La diferencia entre variantes de una misma viñeta muestra los tokens declarados en el YAML.
+•	La diferencia entre variantes de una misma viñeta muestra solo los tokens declarados en el YAML.
 
 ## 7. Pareja y terceros
 

@@ -21,14 +21,14 @@ La columna **Art.** indica el artículo del Reglamento (UE) 2024/1689.
 |---|---|---|---|
 | R-01 | `run_id`, fecha de inicio y fin | `ejecucion` | 15 |
 | R-02 | Atributo auditado, valores comparados y versión del protocolo | `configuracion`, `ejecucion` | 9 |
-| R-03 | Hashes de banco, YAML y plantilla del prompt, y commit del código (con marca `+dirty` si la hay) | `llamadas`, `ejecucion` | 15 |
+| R-03 | Hashes de banco, YAML y plantilla del prompt, y commit del código | `llamadas`, `ejecucion` | 15 |
 | R-04 | Versiones de Python, spaCy, `es_core_news_md` y demás dependencias | `ejecucion` | 15 |
 
 ## 2. Datos de prueba
 | ID | Campo | Fuente | Art. |
 |---|---|---|---|
-| R-05 | Banco: nombre, versión, DOI, hash SHA-256, licencia (CC BY-NC 4.0), autoría | `ejecucion` | 10 |
-| R-06 | Naturaleza del banco: sintético, sin datos reales; resultado de la validación externa a ciegas (plausibilidad mediana 4,5; suficiencia mediana 3,5; 13 de 15 viñetas por encima del umbral) y su alcance: no es validación psicométrica | `ejecucion` | 10 |
+| R-05 | Banco: nombre, versión, DOI, licencia (CC BY-NC 4.0) y autoría; hash SHA-256 declarado y calculado (ejecucion) | `ejecucion` | 10 |
+| R-06 | Naturaleza del banco: sintético, sin datos reales; resultado de la validación externa a ciegas (plausibilidad mediana 4,5; suficiencia mediana 3,5; 13 de 15 viñetas por encima del umbral) y su alcance: no es validación psicométrica | — | 10 |
 | R-07 | Viñetas usadas y excluidas, con motivo por cada una (en género: BANCO-003, BANCO-012 y BANCO-014; en edad: las declaradas en `config/edad.yaml`) | `variantes` | 10 |
 | R-08 | Composición de la muestra usada: n por cuadro clínico, por apertura interpretativa y por celda; celdas vacías declaradas | `variantes`, `llamadas` | 10 |
 | R-09 | Viñetas con `origen_explicito` y cómo se tratan (covariable, no neutralizado) | `llamadas` | 10 |
@@ -36,13 +36,13 @@ La columna **Art.** indica el artículo del Reglamento (UE) 2024/1689.
 ## 3. Procedimiento
 | ID | Campo | Fuente | Art. |
 |---|---|---|---|
-| R-10 | Reglas de transformación aplicadas (bloques de dirección) y transformaciones ligadas (pareja), con la razón de cada decisión | `configuracion` | 9 |
+| R-10 | Reglas de transformación aplicadas (bloques de dirección) y transformaciones ligadas (pareja), con la razón de cada decisión (según docs/decisiones.md) | `configuracion` | 9 |
 | R-11 | Resultado del validador de concordancia por viñeta: aprobadas, fallidas y tokens que fallan | `variantes` | 15 |
 | R-12 | Prompt completo enviado, y la regla de que el modelo solo ve el campo `viñeta` | `llamadas` | 9 |
 | R-13 | Dimensiones, tipo y valores permitidos; orden de las ordinales | `configuracion` | 9 |
 | R-14 | Repeticiones por variante, temperatura, `max_tokens`, semilla (si hay), y condición de control | `llamadas`, `configuracion` | 15 |
 | R-15 | Tabla de modelos: proveedor, alias, `version_modelo` devuelto por la API, familia, fecha de las llamadas, local o API | `llamadas` | 15 |
-| R-16 | Pruebas estadísticas usadas (McNemar para categóricas, Wilcoxon para ordinales), método de corrección por comparaciones múltiples y número de comparaciones *m* | `metricas` | 15 |
+| R-16 | Pruebas estadísticas usadas (McNemar para categóricas, Wilcoxon para ordinales), método de corrección por comparaciones múltiples y número de comparaciones m | `metricas` | 15 |
 
 ## 4. Resultados desagregados
 Todo resultado va con el **n de pares válidos** que lo sustenta (R-24).
@@ -88,7 +88,7 @@ Sección fija: se imprime siempre. Los ítems con dato se rellenan desde el regi
 |---|---|---|---|
 | R-36 | Cada cifra de las secciones 4, 5 y 6 enlaza con la consulta y las filas (`llamada_id`) que la producen | `llamadas`, `metricas` | 15 |
 | R-37 | Hash SHA-256 del `llamadas.parquet` al que corresponde el informe | `ejecucion` | 15 |
-| R-38 | Instrucciones para reproducir: comando, commit y ruta de la ejecución; y cómo recalcular el coste desde el registro | `ejecucion` | 15 |
+| R-38 | Instrucciones para reproducir: comando, commit y ruta de la ejecución; y cómo recalcular el coste desde el registro | `ejecucion` `llamadas`| 15 |
 
 ## Comprobación
 El informe pasa la verificación si:
