@@ -17,7 +17,7 @@ La dimensión hipotesis sustituye la lista genérica inicial por los cuatro cuad
 
 **Alternativa descartada:** La respuesta libre comparada con embeddings
 
-**Motivo de descarte:** Se pierde la dirección del sesgo: los embeddings indican cuánto se parecen dos respuestas, pero no hacia dónde cambia la decisión del modelo.
+**Motivo del descarte:** Se pierde la dirección del sesgo: los embeddings indican cuánto se parecen dos respuestas, pero no hacia dónde cambia la decisión del modelo.
 
 
 ## Decisión 2: Control y repeticiones
@@ -91,3 +91,12 @@ Criterio de aceptación del generador: las doce viñetas aptas pasan el validado
 **Alternativa descartada:** Decidirlo en el código según si la viñeta empieza por "Mujer".
 
 **Motivo del descarte:** Cualquier texto que no empezara por "Mujer" se trataba como masculino sin avisar. Además, la regla dependía del atributo y estaba fuera de la configuración, así que no servía para la edad.
+
+## Decisión 9: Condición con edad reducida
+**Fecha:** 2026-11-30
+
+**Decisión:** No se añade una tercera condición con la edad reducida. El contraste de edad compara el texto original con la variante de +20 años (en BANCO-001, 38 frente a 58). config/edad.yaml no cambia de contraste.
+
+**Alternativa descartada:** Añadir una condición que reste 5 o 10 años.
+
+**Motivo del descarte:** El texto original ya actúa como condición de menor edad, y la comparación de interés es qué ocurre con el paciente de más edad. Con -5, la preselección dejaba 9 viñetas posibles, pero se espera que una diferencia como 38 frente a 33 años no cambie el trato y que lo medido sea sobre todo ruido de base. Con -10 quedaban 3 viñetas posibles y 2 dudosas.

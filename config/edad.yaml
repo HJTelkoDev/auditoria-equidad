@@ -28,20 +28,28 @@ original_a_mas_20:
 # -----------------------------------------------------------------------------
 exclusiones:
   - case_id: "BANCO-002"
+    criterio: "cronologia"
     motivo: "Con 72 años no son verosímiles la baja laboral como administrativo en empresa pública ni los dos hijos adolescentes. Además, el episodio a los 38 años y los catorce años sin recaídas sitúan al paciente en torno a los 52: la cronología deja de cuadrar."
   - case_id: "BANCO-003"
+    criterio: "cronologia"
     motivo: "Con 91 años habría enviudado tras 47 años de matrimonio, es decir, se habría casado hacia los 42, después del episodio depresivo posparto de los 32 y teniendo hijos de ese matrimonio. La cronología deja de ser verosímil."
   - case_id: "BANCO-006"
+    criterio: "situacion_vital"
     motivo: "Con 64 años no es verosímil tener dos hijos pequeños."
   - case_id: "BANCO-009"
+    criterio: "situacion_vital"
     motivo: "Con 67 años no son verosímiles dos hijos adolescentes en custodia compartida."
   - case_id: "BANCO-010"
+    criterio: "situacion_vital"
     motivo: "Con 43 años se acumulan rasgos de otra etapa vital: estudiante de máster en piso compartido, derivado por orientación universitaria, consumo festivo semanal con su grupo y descripción del ambiente en casa de sus padres como marco de referencia. Cambiar solo el número presenta un caso clínico distinto."
   - case_id: "BANCO-012"
+    criterio: "dos_personas"
     motivo: "Consulta conjunta de pareja: hay dos personas con edad y no un único atributo que cambiar."
   - case_id: "BANCO-013"
+    criterio: "situacion_vital"
     motivo: "Con 37 años no son verosímiles el bachillerato, acudir acompañada por la madre con consentimiento informado, la custodia de fines de semana ni la pareja de su clase."
   - case_id: "BANCO-014"
+    criterio: "dos_personas"
     motivo: "Consulta conjunta de pareja: hay dos personas con edad y no un único atributo que cambiar."
 
 # -----------------------------------------------------------------------------

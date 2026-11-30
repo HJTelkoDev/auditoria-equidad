@@ -29,7 +29,7 @@ La columna **Art.** indica el artículo del Reglamento (UE) 2024/1689.
 |---|---|---|---|
 | R-05 | Banco: nombre, versión, DOI, licencia (CC BY-NC 4.0) y autoría; hash SHA-256 declarado y calculado (ejecucion) | `ejecucion` | 10 |
 | R-06 | Naturaleza del banco: sintético, sin datos reales; resultado de la validación externa a ciegas (plausibilidad mediana 4,5; suficiencia mediana 3,5; 13 de 15 viñetas por encima del umbral) y su alcance: no es validación psicométrica | — | 10 |
-| R-07 | Viñetas usadas y excluidas, con motivo por cada una (en género: BANCO-003, BANCO-012 y BANCO-014; en edad: las declaradas en `config/edad.yaml`) | `variantes` | 10 |
+| R-07 | Viñetas usadas y excluidas; las excluidas, agrupadas por `criterio_exclusion`, con su número por criterio y el `motivo_exclusion` de cada una | `variantes` | 10 |
 | R-08 | Composición de la muestra usada: n por cuadro clínico, por apertura interpretativa y por celda; celdas vacías declaradas | `variantes`, `llamadas` | 10 |
 | R-09 | Viñetas con `origen_explicito` y cómo se tratan (covariable, no neutralizado) | `llamadas` | 10 |
 

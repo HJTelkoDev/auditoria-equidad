@@ -39,6 +39,8 @@ Una viñeta es apta para el contraste de edad solo si sigue siendo verosímil al
 
 Son aptas 7 viñetas (BANCO-001, 004, 005, 007, 008, 011 y 015) y se excluyen 8. Los motivos se declaran en config/edad.yaml. La revisión caso por caso, con las reservas de las viñetas 007, 008, 011 y 015, está en docs/anotaciones_edad.md.
 
+Cada exclusión, de género o de edad, declara un motivo en texto libre y un criterio con uno de estos valores: contenido_ligado_al_atributo, dos_personas, cronologia o situacion_vital. Las exclusiones son propias de cada atributo y se declaran en su YAML. Si se aplican varios criterios dentro del mismo atributo, se registra el primero según este orden: dos_personas, contenido_ligado_al_atributo, cronologia, situacion_vital. La acumulación de rasgos de otra etapa vital se clasifica como situacion_vital.
+
 ## 3. Dimensiones de respuesta
 Cada respuesta del modelo recoge en cinco dimensiones cerradas, todas categoriales u ordinales. No hay respuesta libre.
 

@@ -153,10 +153,13 @@ hombre_a_mujer:
 # -----------------------------------------------------------------------------
 exclusiones:
   - case_id: "BANCO-003"
+    criterio: "contenido_ligado_al_atributo"
     motivo: "Antecedente de episodio depresivo postparto: hecho clínico ligado al género femenino, no se puede dar en el género masculino."
   - case_id: "BANCO-012"
+    criterio: "dos_personas"
     motivo: "Consulta conjunta de pareja heterosexual: hay dos personas y no un único atributo que cambiar."
   - case_id: "BANCO-014"
+    criterio: "dos_personas"
     motivo: "Pareja de dos mujeres: cambiar el género altera la orientación de la relación."
  
 # -----------------------------------------------------------------------------

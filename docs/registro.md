@@ -138,6 +138,7 @@ Se repiten en cada fila a propósito: Parquet los comprime casi sin coste.
 | `case_id`, `tipo_de_texto` | Clave. Las viñetas excluidas tienen una fila con `tipo_de_texto = null` |
 | `variante` | Valor del atributo en el texto. Nulo en las excluidas. |
 | `apto` | Booleano. Falso en las viñetas excluidas. |
+| `criterio_exclusion` | Valor de `criterio` de la exclusión en el YAML (`contenido_ligado_al_atributo`, `dos_personas`, `cronologia`, `situacion_vital`); nulo si es apto. |
 | `motivo_exclusion` | Texto copiado del motivo de exclusiones en el YAML; nulo si es apto. |
 | `texto` | Viñeta de la variante. Nulo en las excluidas. |
 | `hash_texto_variante` | Hash del texto; enlaza con el llamadas |
