@@ -1,0 +1,5 @@
+#!/bin/sh
+# No deja hacer commit si pytest falla
+PY=.venv/Scripts/python.exe
+[ -x "$PY" ] || PY=python
+"$PY" -m pytest -q || exit 1
