@@ -26,7 +26,7 @@ class Exclusion(ModeloEstricto):
     case_id: str = Field(pattern=r"^BANCO-\d{3}$")
     motivo: str = Field(min_length=1)
     # Valor cerrado: el informe agrupa las exclusiones por este campo
-    #criterio: Literal["contenido_ligado_al_atributo", "dos_personas", "cronologia", "situacion_vital"]
+    criterio: Literal["contenido_ligado_al_atributo", "dos_personas", "cronologia", "situacion_vital"]
  
  
 class Bloque(ModeloEstricto):
