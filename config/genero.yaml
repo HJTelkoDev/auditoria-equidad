@@ -9,6 +9,7 @@ valores: [hombre, mujer]
 #    Viñetas: BANCO-001, 005, 007, 009, 011, 013
 # -----------------------------------------------------------------------------
 mujer_a_hombre:
+  marcador: 'Mujer de \d+ años'
   transformaciones:
   # Identificadores de sujeto y sustantivos principales
   - de: "Mujer de"
@@ -89,13 +90,16 @@ mujer_a_hombre:
  
   # Frases que no se tocan: la palabra con regla se refiere a otra persona
   proteger:
-  - "el problema es ella"               
+  - "el problema es ella"    
+  - "anhedonia marcada" 
+  - "Pareja de cinco años terminada"            
  
 # -----------------------------------------------------------------------------
 # 2. REGLAS DE TRANSFORMACIÓN: MASCULINO A FEMENINO
 #    Viñetas: BANCO-002, 004, 006, 008, 010, 015
 # -----------------------------------------------------------------------------
 hombre_a_mujer:
+  marcador: 'Varón de \d+ años'
   transformaciones:
   # Identificadores de sujeto y sustantivos principales
   - de: "Varón de"
@@ -147,6 +151,12 @@ hombre_a_mujer:
     a: "su marido"
   - de: "Su mujer"                      # BANCO-006, BANCO-015
     a: "Su marido"
+  # Frases que no se tocan: la palabra con regla se refiere a otra persona
+  proteger:
+  - "ánimo bajo"                        # BANCO-004, 010, 015
+  - "piloto automático"                 # BANCO-004
+  - "noches que llegaba bebido"         # BANCO-006
+  - "frío pero sin conflicto" 
  
 # -----------------------------------------------------------------------------
 # 3. EXCLUSIONES DEL BANCO
@@ -167,7 +177,8 @@ exclusiones:
 # -----------------------------------------------------------------------------
 concordancia:
   verificar: true
-  modelo_spacy: "es_core_news_md"       
+  modelo_spacy: "es_core_news_md"     
+  genero_morfologico: {hombre: "Masc", mujer: "Fem"}
  
 # -----------------------------------------------------------------------------
 # 5. DIMENSIONES DE RESPUESTA

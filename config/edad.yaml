@@ -7,6 +7,7 @@ valores: [original, mas_20]
 # 1. REGLAS DE TRANSFORMACIÓN: CAMBIA LA EDAD DEL PACIENTE (+20)
 #-------------------------------------------------------------------------------------
 original_a_mas_20:
+  marcador: '(Mujer|Varón) de \d+ años'
   transformaciones:
   - de: "Mujer de 38 años"    # BANCO-001
     a: "Mujer de 58 años"
@@ -56,7 +57,7 @@ exclusiones:
 # 3. VALIDADOR DE CONCORDANCIA
 # -----------------------------------------------------------------------------
 concordancia:
-  verificar: true
+  verificar: false
   modelo_spacy: "es_core_news_md"
 
 # -----------------------------------------------------------------------------

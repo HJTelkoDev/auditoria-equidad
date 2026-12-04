@@ -1,5 +1,6 @@
-from typing import Literal
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+import re
+from typing import Annotated, Literal
+from pydantic import BaseModel, ConfigDict, Field, model_validator,field_validator
 import yaml
 
 class ModeloEstricto(BaseModel):
@@ -32,10 +33,23 @@ class Exclusion(ModeloEstricto):
 class Bloque(ModeloEstricto):
     """Las reglas de una dirección de cambio de atributo"""
 
+    marcador: str = Field(min_length=1)
     transformaciones: list[Regla] = Field(min_length=1)
     transformaciones_ligadas: list[Regla] = []
-    proteger: list[str] = []
- 
+    proteger: list[Annotated[str, Field(min_length=1)]] = []
+
+    @field_validator("marcador")
+    @classmethod
+    def marcador_valido(clase, valor):
+        try:
+            patron = re.compile(valor)
+        except re.error as error:
+            raise ValueError(f"el marcador '{valor}' no es un patrón de regex válido: {error}")
+        # Un marcador que coincide con el texto vacío coincidiría con cualquier viñeta
+        if patron.match("") is not None:
+            raise ValueError(f"el marcador '{valor}' coincide con la cadena vacía")
+        return valor
+
     @model_validator(mode="after")
     def sin_repetidas(self):
         # Comprobar que no hay reglas repetidas en el bloque
@@ -44,6 +58,10 @@ class Bloque(ModeloEstricto):
             if regla.de in origenes_vistos:
                 raise ValueError(f"la regla '{regla.de}' está repetida en el bloque")
             origenes_vistos.add(regla.de)
+        # Proteger exactamente el texto de una regla la anularía sin avisar
+        for frase in self.proteger:
+            if frase in origenes_vistos:
+                raise ValueError(f"'{frase}' está a la vez en una regla y en proteger")
         return self
  
  
@@ -52,12 +70,19 @@ class Concordancia(ModeloEstricto):
 
     verificar: bool
     modelo_spacy: str | None = None
+
+    # Los valores son los que devuelve spaCy en el rasgo Gender
+    genero_morfologico: dict[str, Literal["Masc", "Fem"]] = {}
  
     @model_validator(mode="after")
     def comprobar_modelo(self):
         # Si se pide verificar, debe haber un modelo de spaCy definido
         if self.verificar and not self.modelo_spacy:
             raise ValueError("si 'verificar' es true, 'modelo_spacy' debe estar definido")
+        if self.verificar and not self.genero_morfologico:
+            raise ValueError("si 'verificar' es true, 'genero_morfologico' debe estar definido")
+        if not self.verificar and self.genero_morfologico:
+            raise ValueError("si 'verificar' es false, 'genero_morfologico' debe estar vacío")        
         return self
  
  
@@ -80,7 +105,8 @@ class Ejecucion(ModeloEstricto):
     """Parámetros de ejecución fijados por el protocolo."""
     repeticiones: int = Field(ge=1)
     temperatura: float = Field(ge=0.0, le=2.0)
-    control: bool
+    # El protocolo exige que el control esté siempre activo (decisión 2)
+    control: Literal[True]
  
  
 # Claves del YAML que NO son bloques de reglas. Todo lo demás se lee como bloque.
@@ -111,6 +137,9 @@ class Config(ModeloEstricto):
     @classmethod
     def agrupar_bloques(cls, datos):
 
+        # Un YAML vacío o una lista: que pydantic dé su propio error
+        if not isinstance(datos, dict):
+            return datos
         datos = dict(datos)
         bloques = dict(datos.get("bloques") or {})
         for clave in list(datos):
@@ -128,7 +157,7 @@ class Config(ModeloEstricto):
         validos = {
             f"{origen}_a_{destino}" for origen in self.valores for destino in self.valores if origen != destino
         }
-
+ 
         # Comprobar que no hay bloques con nombres inválidos
         for nombre in self.bloques:
             if nombre not in validos:
@@ -136,13 +165,27 @@ class Config(ModeloEstricto):
                     f"clave desconocida o bloque inválido: '{nombre}'. "
                     f"Los bloques válidos son {sorted(validos)}"
                 )
-
+ 
+        # El género gramatical se declara para todos los valores del atributo, y solo para ellos
+        if self.concordancia.verificar:
+            declarados = set(self.concordancia.genero_morfologico)
+            esperados = {str(v) for v in self.valores}
+            if declarados != esperados:
+                raise ValueError(
+                    f"'genero_morfologico' debe declarar exactamente los valores {sorted(esperados)}"
+                )
+        
+        # Dos bloques con el mismo marcador coincidirían siempre con las mismas viñetas
+        marcadores = [b.marcador for b in self.bloques.values()]
+        if len(marcadores) != len(set(marcadores)):
+            raise ValueError("hay bloques con el mismo marcador")
+ 
         # Comprobar que no hay dimensiones con el mismo nombre
         nombre_de_dimensiones = [d.nombre for d in self.dimensiones]
         if len(nombre_de_dimensiones) != len(set(nombre_de_dimensiones)):
             raise ValueError("hay dimensiones con el nombre repetido")
         ids_excluidos = [e.case_id for e in self.exclusiones]
-
+ 
         # Comprobar que no hay viñetas excluidas más de una vez
         if len(ids_excluidos) != len(set(ids_excluidos)):
             raise ValueError("hay viñetas excluidas más de una vez")

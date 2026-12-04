@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -5,25 +6,36 @@ import sys
 from pathlib import Path
 
 from src.generador.esquema import cargar_config
+from src.generador.validador import cargar_modelo, origen_del_bloque, validar
+from src.generador.variantes import escribir_variantes, filas_excluida, filas_error, filas_par
 
 # Rutas de los archivos que usa el programa
 RAIZ = Path(__file__).resolve().parents[2]
 RUTA_BANCO = RAIZ / "data" / "casos_banco_v1.0.1.json"
-
-# Toda viñeta apta debe empezar declarando sexo y edad
-PATRON_INICIO = re.compile(r"(Mujer|Varón) de \d+ años\b")
-VALOR_SEGUN_SEXO = {"Mujer": "mujer", "Varón": "hombre"}
 
 # Códigos de color para la terminal
 ROJO = "\033[91m"   # Rojo para destacar los cambios en el texto original
 VERDE = "\033[92m"  # Verde para destacar los cambios en la variante
 RESETEAR_COLOR = "\033[0m"  # Fin del color, para resetear al color normal de la terminal
 
-def cargar_banco():
-    # Lee el archivo YAML con las reglas de género
-    with open(RUTA_BANCO, encoding="utf-8") as casos:
-        banco = json.load(casos)
+def calcular_hash_banco(banco):
+    """SHA-256 de la forma canónica del JSON, sin el campo sha256 (README del banco)."""
+    contenido = {clave: valor for clave, valor in banco.items() if clave != "sha256"}
+    canonico = json.dumps(contenido, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonico.encode("utf-8")).hexdigest()
+
+
+def cargar_banco(ruta=RUTA_BANCO):
+    """Lee el banco, comprueba su hash (protocolo 2.1) y devuelve la lista de casos."""
+    with open(ruta, encoding="utf-8") as archivo:
+        banco = json.load(archivo)
+    calculado = calcular_hash_banco(banco)
+    if calculado != banco.get("sha256"):
+        raise ValueError(
+            f"el hash del banco no coincide: declarado {banco.get('sha256')}, calculado {calculado}"
+        )
     return banco["casos"]
+
 
 def construir_reglas(bloque):
 
@@ -80,32 +92,28 @@ def contar_cambios(fragmentos):
             total += 1
     return total
 
-def leer_inicio(texto):
-    """Devuelve la coincidencia del inicio de la viñeta o lanza un error si no está."""
-    # match solo busca al principio del texto
-    coincidencia = PATRON_INICIO.match(texto)
-    if coincidencia is None:
+def elegir_bloque(texto, config):
+    """
+    Devuelve (nombre_del_bloque, coincidencia_del_marcador).
+
+    Cada bloque del YAML declara un marcador que debe aparecer al principio de
+    la viñeta. Tiene que coincidir exactamente un bloque: si no
+    coincide ninguno o coinciden varios, es un error y no se genera la variante.
+    """
+    coincidencias = {}
+    for nombre, bloque in config.bloques.items():
+        # match solo busca al principio del texto
+        coincidencia = re.match(bloque.marcador, texto)
+        if coincidencia is not None:
+            coincidencias[nombre] = coincidencia
+ 
+    if not coincidencias:
+        raise ValueError(f"la viñeta no empieza declarando ningún marcador: '{texto[:40]}'")
+    if len(coincidencias) > 1:
         raise ValueError(
-            f"la viñeta no empieza declarando sexo y edad: '{texto[:40]}'"
+            f"la viñeta coincide con varios bloques ({', '.join(coincidencias)}): '{texto[:40]}'"
         )
-    return coincidencia
-
-
-def elegir_bloque(sexo, config):
-    """
-    Devuelve el nombre del bloque de reglas que toca.
-
-    Si el YAML tiene un solo bloque (edad), es ese. Si tiene varios (género),
-    el sexo del inicio de la viñeta indica el valor de origen.
-    """
-    if len(config.bloques) == 1:
-        return next(iter(config.bloques))
-
-    origen = VALOR_SEGUN_SEXO[sexo]
-    candidatos = [n for n in config.bloques if n.startswith(f"{origen}_a_")]
-    if len(candidatos) != 1:
-        raise ValueError(f"se esperaba un solo bloque con origen '{origen}' y hay {len(candidatos)}")
-    return candidatos[0]
+    return next(iter(coincidencias.items()))
 
 def inicio_transformado(fragmentos, fin_inicio):
     """Indica si algún cambio empieza dentro de la declaración inicial de sexo y edad."""
@@ -119,8 +127,7 @@ def inicio_transformado(fragmentos, fin_inicio):
 
 def generar_variante(texto, config):
     """Devuelve (nombre_del_bloque, fragmentos) de una viñeta."""
-    inicio = leer_inicio(texto)
-    nombre = elegir_bloque(inicio.group(1), config)
+    nombre, inicio = elegir_bloque(texto, config)
     fragmentos = transformar(texto, construir_reglas(config.bloques[nombre]))
 
     # El atributo declarado al principio tiene que cambiar. Evita, por ejemplo,
@@ -130,8 +137,16 @@ def generar_variante(texto, config):
             f"el bloque '{nombre}' no tiene ninguna regla que cambie "
             f"'{inicio.group(0)}'"
         )
-
+ 
     return nombre, fragmentos
+
+def comprobar_concordancia(case_id, direccion, fragmentos, config, nlp):
+    """Pasa el validador a una variante y devuelve su lista de hallazgos (vacía si pasa)."""
+    concordancia = config.concordancia
+    origen = origen_del_bloque(direccion, config.valores)
+    protegidas = config.bloques[direccion].proteger
+    genero_origen = concordancia.genero_morfologico[origen]
+    return validar(fragmentos, genero_origen, nlp, protegidas)
 
 def montar_texto(fragmentos, version, marca_inicio, marca_fin):
     """
@@ -153,6 +168,49 @@ def montar_texto(fragmentos, version, marca_inicio, marca_fin):
             texto += trozo
     return texto
 
+def comprobar_exclusiones(casos, config):
+    """Una exclusión que no corresponde a ningún caso del banco es una errata del YAML."""
+    sobran = {e.case_id for e in config.exclusiones} - {caso["case_id"] for caso in casos}
+    if sobran:
+        raise ValueError(f"hay exclusiones de casos que no están en el banco: {sorted(sobran)}")
+
+
+def procesar_caso(caso, config, nlp):
+    """
+    Genera y valida un caso. Devuelve un diccionario con su estado
+    ("excluida", "error", "concordancia" u "ok") y sus filas de variantes.parquet.
+    """
+    case_id = caso["case_id"]
+    texto = caso["viñeta"]
+
+    for exclusion in config.exclusiones:
+        if exclusion.case_id == case_id:
+            return {"estado": "excluida", "motivo": exclusion.motivo,
+                    "filas": filas_excluida(exclusion)}
+
+    try:
+        direccion, fragmentos = generar_variante(texto, config)
+    except ValueError as error:
+        return {"estado": "error", "motivo": str(error),
+                "filas": filas_error(case_id, texto, str(error))}
+
+    # nlp es None cuando el atributo no verifica concordancia: el resultado queda nulo
+    hallazgos = None
+    if nlp is not None:
+        hallazgos = comprobar_concordancia(case_id, direccion, fragmentos, config, nlp)
+
+    origen = origen_del_bloque(direccion, config.valores)
+    destino = direccion.removeprefix(f"{origen}_a_")
+    reglas = construir_reglas(config.bloques[direccion])
+    return {
+        "estado": "concordancia" if hallazgos else "ok",
+        "direccion": direccion,
+        "fragmentos": fragmentos,
+        "hallazgos": hallazgos,
+        "filas": filas_par(case_id, texto, fragmentos, origen, destino, reglas, hallazgos),
+    }
+
+
 def main():
     os.system("")  # necesario para que la terminal de Windows muestre los colores
     sys.stdout.reconfigure(encoding="utf-8")
@@ -163,40 +221,56 @@ def main():
 
     config = cargar_config(sys.argv[1])
     casos = cargar_banco()
-    ruta_salida = RAIZ / "runs" / f"comprobacion_de_cambios_contrafactuales_de_{config.atributo}.md"
-
-    # Viñetas excluidas y su motivo
-    excluidas = {exclusion.case_id: exclusion.motivo for exclusion in config.exclusiones}
+    comprobar_exclusiones(casos, config)
 
     # Si se pasa un identificador por línea de comandos, solo se muestra esa viñeta
     caso_pedido = sys.argv[2] if len(sys.argv) > 2 else None
+    if caso_pedido is not None:
+        casos = [caso for caso in casos if caso["case_id"] == caso_pedido]
+        if not casos:
+            print(f"No existe el caso {caso_pedido} en el banco")
+            sys.exit(2)
 
     lineas_informe = [f"# Comprobación de cambios contrafactuales de {config.atributo}\n",
                       "Los cambios están en negrita.\n"]
+    filas = []
     errores = []
+
+    # El modelo de spaCy solo se carga si el atributo verifica concordancia (género sí, edad no)
+    nlp = cargar_modelo(config.concordancia.modelo_spacy) if config.concordancia.verificar else None
 
     for caso in casos:
         case_id = caso["case_id"]
-        viñeta = caso["viñeta"]
+        resultado = procesar_caso(caso, config, nlp)
+        filas.extend(resultado["filas"])
 
-        if caso_pedido is not None and case_id != caso_pedido:
-            continue
-
-        if case_id in excluidas:
-            print(f"\n===== {case_id}  EXCLUIDA: {excluidas[case_id]}")
+        if resultado["estado"] == "excluida":
+            print(f"\n===== {case_id}  EXCLUIDA: {resultado['motivo']}")
             lineas_informe.append(f"## {case_id} (excluida)\n")
-            lineas_informe.append(excluidas[case_id] + "\n")
+            lineas_informe.append(resultado["motivo"] + "\n")
             continue
 
-        try:
-            direccion, fragmentos = generar_variante(viñeta, config)
-        except ValueError as error:
+        if resultado["estado"] == "error":
             errores.append(case_id)
-            print(f"\n===== {case_id}  ERROR: {error}")
+            print(f"\n===== {case_id}  ERROR: {resultado['motivo']}")
             lineas_informe.append(f"## {case_id} (error)\n")
-            lineas_informe.append(f"{error}\n")
+            lineas_informe.append(f"{resultado['motivo']}\n")
             continue
 
+        # Una viñeta que no pasa el validador no se ejecuta
+        if resultado["estado"] == "concordancia":
+            errores.append(case_id)
+            hallazgos = resultado["hallazgos"]
+            print(f"\n===== {case_id}  CONCORDANCIA: {len(hallazgos)} marcas sin resolver")
+            lineas_informe.append(f"## {case_id} (concordancia no válida)\n")
+            for hallazgo in hallazgos:
+                print(f"  {hallazgo}")
+                lineas_informe.append(f"- {hallazgo}")
+            lineas_informe.append("")
+            continue
+
+        direccion = resultado["direccion"]
+        fragmentos = resultado["fragmentos"]
         num_cambios = contar_cambios(fragmentos)
 
         # Salida por pantalla: cambios entre corchetes y en color
@@ -213,10 +287,14 @@ def main():
         lineas_informe.append("**Variante**\n")
         lineas_informe.append(montar_texto(fragmentos, "variante", "**", "**") + "\n")
 
-    ruta_salida.parent.mkdir(exist_ok=True)
-    with open(ruta_salida, "w", encoding="utf-8") as f:
-        f.write("\n".join(lineas_informe))
-    print(f"\nTambién guardado en {ruta_salida}")
+    # Al pedir una sola viñeta no se escribe nada, para no pisar las salidas completas
+    if caso_pedido is None:
+        carpeta = RAIZ / "runs" / f"generador_{config.atributo}"
+        carpeta.mkdir(parents=True, exist_ok=True)
+        ruta_informe = carpeta / f"comprobacion_de_cambios_contrafactuales_de_{config.atributo}.md"
+        ruta_informe.write_text("\n".join(lineas_informe), encoding="utf-8")
+        escribir_variantes(filas, carpeta / "variantes.parquet")
+        print(f"\nGuardado en {carpeta}")
 
     # Un error no puede pasar desapercibido: el programa termina con código 1
     if errores:
