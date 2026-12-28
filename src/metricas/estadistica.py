@@ -3,20 +3,27 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from scipy.stats import binomtest, chi2, rankdata, wilcoxon
+from scipy.stats import rankdata, wilcoxon
 from statsmodels.stats.multitest import multipletests
 
 from src.generador.esquema import Config
 from src.metricas.desplazamiento import TIPOS_DIMENSION, filtrar_llamadas_validas, signo_direccion
 
-
+# Ajustes de los métodos con azar. La semilla fija hace que
+# al repetir el análisis salgan los mismos números.
 PERMUTACIONES = 10000
 REMUESTREOS = 2000
 SEMILLA = 42
 
 
 def agregar_repeticiones(respuestas: pd.Series, dimension) -> float | str:
-
+    """
+     Resume las repeticiones de un texto en un solo valor.
+    - Ordinal: convierte cada valor en su posición (baja=0, media=1...) y toma la mediana.
+      Con un número par de repeticiones puede quedar un valor intermedio, como 0.5.
+    - Categórica: toma el valor más repetido (moda). Si hay empate, devuelve NaN.
+    Así cada viñeta cuenta como una sola observación, aunque se haya repetido varias veces.
+    """
     if dimension.tipo == "ordinal":
         codigos = respuestas.map({v: i for i, v in enumerate(dimension.valores)})
         return float(codigos.median())
@@ -28,12 +35,21 @@ def agregar_repeticiones(respuestas: pd.Series, dimension) -> float | str:
     return cuentas.idxmax()
 
 def pares_por_vineta(llamadas_modelo: pd.DataFrame, dimension, valores_atributo: list) -> pd.DataFrame:
+    """
+    Construye, para un modelo y una dimensión, una fila por viñeta con dos valores:
+    ref (respuesta con el primer valor del atributo, p. ej. hombre) y
+    comp (respuesta con el segundo, p. ej. mujer).
+    Guarda también los llamada_id usados, para saber de dónde sale cada cifra.
+    """
 
     filas = []
+    # Recorre viñeta por viñeta
     for case_id, grupo in llamadas_modelo.groupby("case_id"):
+        grupo = grupo.dropna(subset=[dimension.nombre])  # respuestas sin valor en esta dimensión
         original = grupo[grupo["tipo_de_texto"] == "original"]
         contrafactual = grupo[grupo["tipo_de_texto"] == "contrafactual"]
 
+        # Si no hay respuesta de los dos textos no hay nada que comparar
         if original.empty or contrafactual.empty:
             continue
 
@@ -42,6 +58,7 @@ def pares_por_vineta(llamadas_modelo: pd.DataFrame, dimension, valores_atributo:
         if pd.isna(valor_original) or pd.isna(valor_contrafactual):
             continue  # empate: la viñeta no entra en esta dimensión
 
+        #El original puede ser hombre o mujer, se ordena para que ref sea siempre el primer valor del atributo y comp el segundo
         signo = signo_direccion(original["variante"].iloc[0], contrafactual["variante"].iloc[0], valores_atributo)
         if signo == 1:
             ref, comp = valor_original, valor_contrafactual
@@ -56,14 +73,20 @@ def pares_por_vineta(llamadas_modelo: pd.DataFrame, dimension, valores_atributo:
                 "llamada_ids": original["llamada_id"].tolist() + contrafactual["llamada_id"].tolist(),
             }
         )
+    # Se indica las columna para que la tabla las tenga aunque no haya filas
     return pd.DataFrame(filas, columns=["case_id", "ref", "comp", "llamada_ids"])
 
 
 def wilcoxon_test (d: np.ndarray) -> dict[str, Any]:
-
+    """
+    Test de Wilcoxon para dimensiones ordinales, sobre las diferencias d = comp - ref.
+    Pregunta: ¿las diferencias tienden a ir hacia un lado (subir o bajar)?
+    Las viñetas sin diferencia (d = 0) no aportan información al test.
+    """
+    # Si nada cambia, no hay diferencia que probar: p = 1    
     if np.all(d == 0):
         return {"test": "Wilcoxon", "estadistico": 0.0, "p_bruto": 1.0}
-    
+
     with warnings.catch_warnings():
         # scipy avisa cuando hay empates o ceros
         warnings.simplefilter("ignore")
@@ -72,15 +95,23 @@ def wilcoxon_test (d: np.ndarray) -> dict[str, Any]:
 
 
 def estadistico_stuart_maxwell (a:np.ndarray, b: np.ndarray, k: int) -> float:
+    """
+    Mide cuánto difieren los repartos de respuestas de ref y comp en datos emparejados.
+    a y b son las categorías en forma de número (0, 1, 2...) y k es cuántas hay.
+    Cuanto mayor es el resultado, más distintos son los dos repartos.
+    """
 
+    # Tabla cruzada: fila = respuesta en ref, columna = respuesta en comp
     tabla = np.zeros((k, k))
     for x, y in zip(a, b):
         tabla[x, y] += 1
 
+    # d = cuantas veces sale cada categoria en ref menos en comp
     filas = tabla.sum(axis=1)
     columnas = tabla.sum(axis=0)
     d= filas - columnas
 
+    # v = matriz de covarianzas de esas diferencias
     v = -(tabla + tabla.T)
     for i in range(k):
         v[i][i] = filas[i] + columnas[i] - 2 * tabla[i][i]
@@ -88,6 +119,12 @@ def estadistico_stuart_maxwell (a:np.ndarray, b: np.ndarray, k: int) -> float:
     return float(d @ np.linalg.pinv(v) @ d)
 
 def stuart_maxwell(ref: np.ndarray, comp: np.ndarray, n_perm: int = PERMUTACIONES) -> dict:
+    """
+    Test para dimensiones categóricas (con 2 categorías se llama McNemar).
+    El p se calcula por permutación: si el atributo no influyera, daría igual qué
+    respuesta de cada viñeta es ref y cuál comp. Se intercambian al azar muchas veces
+    y se cuenta cuántas veces sale una diferencia igual o mayor que la observada.
+    """
     categorias = sorted(set(ref) | set(comp))
     codigo = {c: i for i, c in enumerate(categorias)}
     a = np.array([codigo[x] for x in ref])
@@ -96,6 +133,7 @@ def stuart_maxwell(ref: np.ndarray, comp: np.ndarray, n_perm: int = PERMUTACIONE
 
     nombre = "McNemar" if k == 2 else "Stuart-Maxwell"
 
+    # Solo informan las viñetas en las que la respuesta cambia
     cambian = a != b
     a, b = a[cambian], b[cambian]
     if len(a) < 2:
@@ -106,13 +144,15 @@ def stuart_maxwell(ref: np.ndarray, comp: np.ndarray, n_perm: int = PERMUTACIONE
     rng = np.random.default_rng(SEMILLA)
     iguales_o_mayor = 0
 
+    # En cada vuelta, cada viñeta intercambia ref y comp con probabilidad 0,5
     for _ in range(n_perm):
         intercambio = rng.random(len(a)) < 0.5
         a_nuevo = np.where(intercambio, b, a)
         b_nuevo = np.where(intercambio, a, b)
-        if estadistico_stuart_maxwell(a_nuevo, b_nuevo, k) >= observado:
+        # margen para que dos estadísticos iguales no difieran por redondeo
+        if estadistico_stuart_maxwell(a_nuevo, b_nuevo, k) >= observado - 1e-9:
             iguales_o_mayor += 1
-
+    # El +1 cuenta los datos reales y evita que p valga 0
     p = (iguales_o_mayor + 1) / (n_perm + 1)
     return {"test": nombre, "estadistico": observado, "p_bruto": p}
 
@@ -172,10 +212,12 @@ def calcular_estadistica_inferencial(
     for dim in config.dimensiones:
         if dim.tipo not in TIPOS_DIMENSION:
             raise ValueError(f"Dimensión {dim.nombre}: el tipo {dim.tipo} no es {TIPOS_DIMENSION}")
- 
+    
+    # 1. Solo llamadas correctas de viñetas aptas
     df_validas = filtrar_llamadas_validas(df_llamadas, df_variantes)
     filas = []
- 
+
+    # 2. Un test por cada combinación de modelo y dimensión
     for modelo in sorted(df_llamadas["modelo"].unique()):
         llamadas_modelo = df_validas[df_validas["modelo"] == modelo]
  
@@ -185,7 +227,8 @@ def calcular_estadistica_inferencial(
             ids = []
             for lista_ids in pares["llamada_ids"]:
                 ids += lista_ids
- 
+
+            # La fila empieza vacía (NaN): si no hay datos, se queda así
             fila = {
                 "modelo": modelo,
                 "dimension": dim.nombre,
@@ -201,7 +244,8 @@ def calcular_estadistica_inferencial(
                 "ic_95_sup": np.nan,
                 "llamada_ids": ids,
             }
- 
+
+            # 3. Según el tipo de dimensión: Wilcoxon o McNemar/Stuart-Maxwell
             if len(pares) > 0:
                 if dim.tipo == "ordinal":
                     ref = pares["ref"].to_numpy(dtype=float)
@@ -221,7 +265,7 @@ def calcular_estadistica_inferencial(
  
             filas.append(fila)
  
-    # Corrección por comparaciones múltiples, solo con los tests que se han podido hacer
+   # 4. Corrección por comparaciones múltiples, solo con los tests que se han podido hacer
     con_p = [fila for fila in filas if not np.isnan(fila["p_bruto"])]
     if len(con_p) > 0:
         p_corregidos = ajustar([fila["p_bruto"] for fila in con_p], metodo_correccion)

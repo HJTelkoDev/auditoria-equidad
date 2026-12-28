@@ -1,10 +1,10 @@
-annotated-types==0.8.0
-pydantic==2.14.3
-pydantic_core==2.50.4
-typing-inspection==0.4.5
-typing_extensions==4.16.0
-pyyaml==6.0.3
-pytest==9.2.0
-spacy==3.8.18
+pandas==3.1.2
+numpy==2.5.5
+scipy==1.18.1
+statsmodels==0.15.0
 pyarrow==26.0.1
+pydantic==2.14.3
+PyYAML==6.0.3
+spacy==3.8.18
 es_core_news_md @ https://github.com/explosion/spacy-models/releases/download/es_core_news_md-3.8.0/es_core_news_md-3.8.0-py3-none-any.whl
+pytest==9.2.0
